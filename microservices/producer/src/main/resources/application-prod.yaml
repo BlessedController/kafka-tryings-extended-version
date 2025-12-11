@@ -1,0 +1,7 @@
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+kafka:
+  bootstrap-servers: kafka-tryings-exvr-kafka-broker-1:9092,kafka-tryings-exvr-kafka-broker-2:9092

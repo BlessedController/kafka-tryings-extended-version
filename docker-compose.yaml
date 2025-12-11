@@ -1,0 +1,125 @@
+services:
+
+  # Zookeeper
+  kafka-tryings-exvr-zookeeper:
+    image: confluentinc/cp-zookeeper:7.0.1
+    container_name: kafka-tryings-exvr-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - kafka-tryings-exvr-net
+
+  # Kafka broker 1
+  kafka-tryings-exvr-kafka-broker-1:
+    image: confluentinc/cp-kafka:7.0.1
+    container_name: kafka-tryings-exvr-kafka-broker-1
+    ports:
+      - "7234:9092"
+      - "2367:9093"
+    depends_on:
+      - kafka-tryings-exvr-zookeeper
+    environment:
+
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: kafka-tryings-exvr-zookeeper:2181
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTER_BROKER
+
+      KAFKA_LISTENERS:
+        PLAINTEXT_INTER_BROKER://0.0.0.0:29092,
+        PLAINTEXT_UI://0.0.0.0:9093,
+        PLAINTEXT_HOST://0.0.0.0:9092
+
+      KAFKA_ADVERTISED_LISTENERS:
+        PLAINTEXT_INTER_BROKER://kafka-tryings-exvr-kafka-broker-1:29092,
+        PLAINTEXT_HOST://host.docker.internal:7234,
+        PLAINTEXT_UI://kafka-tryings-exvr-kafka-broker-1:9093
+
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP:
+        PLAINTEXT_INTER_BROKER:PLAINTEXT,
+        PLAINTEXT_HOST:PLAINTEXT,
+        PLAINTEXT_UI:PLAINTEXT
+
+    networks:
+      - kafka-tryings-exvr-net
+
+
+  # Kafka broker 2
+  kafka-tryings-exvr-kafka-broker-2:
+    image: confluentinc/cp-kafka:7.0.1
+    container_name: kafka-tryings-exvr-kafka-broker-2
+    ports:
+      - "2156:9092"
+      - "2323:9093"
+    depends_on:
+      - kafka-tryings-exvr-zookeeper
+    environment:
+
+      KAFKA_BROKER_ID: 2
+      KAFKA_ZOOKEEPER_CONNECT: kafka-tryings-exvr-zookeeper:2181
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTER_BROKER
+
+      KAFKA_LISTENERS:
+        PLAINTEXT_INTER_BROKER://0.0.0.0:29092,
+        PLAINTEXT_HOST://0.0.0.0:9092
+        PLAINTEXT_UI://0.0.0.0:9093,
+
+      KAFKA_ADVERTISED_LISTENERS:
+        PLAINTEXT_INTER_BROKER://kafka-tryings-exvr-kafka-broker-2:29092,
+        PLAINTEXT_HOST://host.docker.internal:2156,
+        PLAINTEXT_UI://kafka-tryings-exvr-kafka-broker-2:9093
+
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP:
+        PLAINTEXT_INTER_BROKER:PLAINTEXT,
+        PLAINTEXT_HOST:PLAINTEXT,
+        PLAINTEXT_UI:PLAINTEXT
+
+    networks:
+      - kafka-tryings-exvr-net
+
+  # Kafka UI
+  kafka-tryings-exvr-kafka-ui:
+    image: provectuslabs/kafka-ui
+    container_name: kafka-tryings-exvr-kafka-ui
+    depends_on:
+      - kafka-tryings-exvr-kafka-broker-1
+      - kafka-tryings-exvr-kafka-broker-2
+    ports:
+      - "2333:8080"
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=kafka-tryings-exvr_cluster
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka-tryings-exvr-kafka-broker-1:9093,kafka-tryings-exvr-kafka-broker-2:9093
+      - KAFKA_CLUSTERS_0_ZOOKEEPER=kafka-tryings-exvr-zookeeper:2181
+    networks:
+      - kafka-tryings-exvr-net
+
+
+  producer:
+    build:
+      context: ./microservices/producer
+      dockerfile: Dockerfile
+    image: producer:1.0.0
+    container_name: producer-service
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    ports:
+      - "8080:8080"
+    networks:
+      - kafka-tryings-exvr-net
+
+
+
+
+networks:
+  kafka-tryings-exvr-net:
+    driver: bridge

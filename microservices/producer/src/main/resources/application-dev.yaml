@@ -1,0 +1,6 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+kafka:
+  bootstrap-servers: host.docker.internal:7234,host.docker.internal:2156
